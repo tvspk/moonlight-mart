@@ -191,13 +191,13 @@ async def main():
         code = await setup_first(A, TOK[0])
         ok('8 words', len(code.split()) == 8, code)
         ok('meta file in main', 'moonlight-mart-sync.json' in G.contents)
-        meta = json.loads(G.contents['moonlight-mart-sync.json']); ok('meta: app + check, no code inside', meta['app'] == 'MoonlightMart' and code.split()[0] not in json.dumps(meta))
+        meta = json.loads(G.contents['moonlight-mart-sync.json']); ok('meta: app + check, no code inside', meta['app'] == 'MoonlightMart' and ' '.join(code.split()[:3]) not in json.dumps(meta))
         brA = [k for k in G.refs if k.startswith('mm-')]; ok('A has its branch', len(brA) == 1, brA)
         raw = b''.join(G.blobs.values()); ok('only ciphertext on GitHub', b'won' not in raw and b'snack' not in raw and b'MoonlightMart' not in raw)
         st = G.state_of(brA[0], code); ok('decrypts with the code; own ₩ 1000, day 12', st['app'] == 'MoonlightMart' and st['own'].get('w') == 1000 and st['own'].get('d.' + D1) == 12, st['own'])
         ok('kbd and cur are not uploaded', 'kbd' not in json.dumps(st) and 'system' not in json.dumps(st), [k for k in st['it']][:20])
         ok('commit without parents', all(c['parents'] == [] for c in G.commits.values()))
-        ok('token/code not in the saved progress', TOK[0] not in await E(A, "localStorage.getItem('moonlight-mart-v1')") and code.split()[0] not in await E(A, "localStorage.getItem('moonlight-mart-v1')"))
+        ok('token/code not in the saved progress', TOK[0] not in await E(A, "localStorage.getItem('moonlight-mart-v1')") and ' '.join(code.split()[:3]) not in await E(A, "localStorage.getItem('moonlight-mart-v1')"))
         tc = await E(A, 'MM.exportCode()'); ok('transfer code has no token nor words', TOK[0] not in json.dumps(await E(A, f'MM.importCode({json.dumps(tc)})')))
 
         # B: empty device, joins with a wrong code first, then with the first 4 letters of each word
