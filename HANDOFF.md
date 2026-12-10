@@ -707,3 +707,9 @@ Not changed (noted): all 31 lesson files load before the first paint (~650 KB gz
   typing anything (`data-shown`). Self-judged answers the user typed (“Yes, more or less” / “No, I missed it”) count.
 - Texts: “Today: N / 10 answers”, time-card help, streak tooltip, sync wording. Sync unchanged (still a per-day counter;
   old days keep their old numbers).
+
+## Sync token almost a year old (2026-12-10, APK 1.31 = versionCode 31)
+
+A GitHub token lasts at most a year. A month before (335 days after `SY.tokenAt`, the time it was entered; settings from
+before 1.31 count from 2026-11-17) the Sync sheet shows a warning and “Enter a new token”, the Extras line shows ⚠.
+Test: `testy/test_sync.py` (old token → warning, new token → gone).

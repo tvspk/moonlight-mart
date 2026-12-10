@@ -311,6 +311,13 @@ async def main():
         ok('Enter a new token button', await E(A, "!document.getElementById('sy-tok-btn').hidden"))
         G.tokens.add(TOK[0] + 'z'); await A.click('#sy-tok-btn'); await A.fill('#sy-tok', TOK[0] + 'z'); await A.click('text=Continue')
         await wait(A, f"{SYS}.token.endsWith('z')&&!{SYS}.lastError&&!MM.sync.busy", timeout=10000); ok('new token works', True)
+        # a token lasts at most a year: a month before, a warning and "Enter a new token"; a new token clears it
+        await E(A, f"{SYS}.tokenAt=Date.now()-340*86400000"); await E(A, 'document.getElementById("sy-close").click()'); await open_sync(A)
+        ok('old token: warning + new-token button', 'almost a year old' in await A.inner_text('#sy-st') and await E(A, "!document.getElementById('sy-tok-btn').hidden"))
+        ok('old token: ⚠ in the Extras line', '⚠' in await E(A, 'MM.sync.line()'))
+        G.tokens.add(TOK[0] + 'y'); await A.click('#sy-tok-btn'); await A.fill('#sy-tok', TOK[0] + 'y'); await A.click('text=Continue')
+        await wait(A, f"{SYS}.token.endsWith('y')&&{SYS}.tokenAt>Date.now()-60000&&!MM.sync.busy", timeout=10000)
+        ok('new token: warning gone', 'almost a year old' not in await A.inner_text('#sy-st') and await E(A, "document.getElementById('sy-tok-btn').hidden"))
         await E(A, 'document.getElementById("sy-close").click()')
 
         # damaged data from another device: the rest syncs
