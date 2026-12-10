@@ -1,11 +1,14 @@
-# Rules for working on Moonlight Mart
+# Rules for working on Moonlight Mart (this repository is PUBLIC)
+
+Reply to the user in Czech. The user is not a programmer: give GitHub steps one at a time and wait for "hotovo".
+Project state, decisions and next steps: `HANDOFF.md` (read it first).
 
 - **Public repository:** no personal data (real names, ages, family), no signing key (`*.jks`), no keystore password, no
   tokens, no pairing codes. In examples and tests use generic names (Jana, Rozárka).
 - Game content: English + Korean, no romanisation; only Mnemo Hooks are in Czech. Korean comes from the book / game data
   and is not changed; verb forms are pre-generated and checked (`tools/gen_forms.py`), never guessed. Details in `HANDOFF.md`.
 - Source: `src/` (+ `src/lN/` per lesson, `mnemo/`). **After every change run `python3 -I scripts/build_web.py`** and commit
-  `index.html`, `lessons/`, `sw.js`; the workflow fails with "out of date" otherwise.
+  `index.html`, `lessons/`, `sw.js`; the workflow fails with "out of date" otherwise. The hook `.claude/hooks/build.sh` runs it after every reply.
 - New APK: raise `android/verze.txt` ("versionCode versionName", versionCode always +1). Push to `main` → Actions builds and
   releases `v<version>` (`moonlight-mart.apk`). Key: Secrets `MM_KEYSTORE` (base64 of moonlightmart.jks, alias `mm`) and
   `MM_KEYSTORE_PASSWORD`. Certificate SHA-256 must stay `8E:9F:BC:D4 … 85:28:6A` (the workflow checks it): another key =
