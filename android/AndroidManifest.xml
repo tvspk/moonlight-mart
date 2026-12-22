@@ -5,7 +5,7 @@
     <!-- camera: only for scanning the sync pairing QR code, asked for at the first scan -->
     <uses-permission android:name="android.permission.CAMERA"/>
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
-    <application android:allowBackup="true" android:icon="@mipmap/ic_launcher" android:label="@string/app_name" android:hardwareAccelerated="true" android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+    <application android:allowBackup="false" android:icon="@mipmap/ic_launcher" android:label="@string/app_name" android:hardwareAccelerated="true" android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
         <activity android:name="cz.moonlightmart.app.MainActivity" android:exported="true" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density" android:windowSoftInputMode="adjustResize" android:launchMode="singleTask">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>

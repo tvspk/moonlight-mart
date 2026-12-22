@@ -13,6 +13,7 @@ Project state, decisions and next steps: `HANDOFF.md` (read it first).
   releases `v<version>` (`moonlight-mart.apk`). Key: Secrets `MM_KEYSTORE` (base64 of moonlightmart.jks, alias `mm`) and
   `MM_KEYSTORE_PASSWORD`. Certificate SHA-256 must stay `8E:9F:BC:D4 … 85:28:6A` (the workflow checks it): another key =
   the update does not install and progress on the phone is lost.
+- Android's backup to Google is off (`allowBackup="false"`, decided with the user 22 Dec 2026): it carried the sync token, and a restored phone became a second copy of the same sync device. Keep it off.
 - The page in the APK must stay at `file:///android_asset/www/index.html` (its localStorage holds the progress).
 - **Sync** (`src/sync.js`, protocol as in tvspk/gorsaf, tvspk/zelvi-sudoku, tvspk/memochat):
   - counters (`syCount`/`sySetCount`, `SY_RE_CNT`): `won` (also spent), `days` per day, shift `runs`. Each device uploads

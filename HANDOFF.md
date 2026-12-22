@@ -713,3 +713,8 @@ Not changed (noted): all 31 lesson files load before the first paint (~650 KB gz
 A GitHub token lasts at most a year. A month before (335 days after `SY.tokenAt`, the time it was entered; settings from
 before 1.31 count from 2026-11-17) the Sync sheet shows a warning and “Enter a new token”, the Extras line shows ⚠.
 Test: `testy/test_sync.py` (old token → warning, new token → gone).
+
+## Backup to Google off (2026-12-22, APK 1.32 = versionCode 32)
+
+`allowBackup="false"` in the manifest, decided with the user: the backup carried the sync token and a restored phone became a second
+copy of the same sync device. A new phone gets the progress by sync (or the transfer code).
