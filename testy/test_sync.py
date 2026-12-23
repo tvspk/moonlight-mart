@@ -179,7 +179,7 @@ async def main():
 
         # progress on A before sync
         await mut(A, f"""S.won=1000;S.days={{'{D1}':12}};S.skills={{'s1':{{lvl:2,due:'2026-12-01'}},'s2':{{lvl:1,due:'2026-11-20'}}}};
-          S.mh.c['k1:r']=[100,3,250,2,0];const L=MM.LS(3);L.tb.ex['e1']=true;L.tb.mode='fill';L.wb.i['w1']='ok';
+          S.mh.c['k1:r']=['2026-12-23',3,250,2,0];const L=MM.LS(3);L.tb.ex['e1']=true;L.tb.mode='fill';L.wb.i['w1']='ok';
           L.game.shifts.A={{done:true,best:80,runs:2}};L.game.reads['r1']=true;S.coll.push('l3.snackA');S.fixed.push('sign');
           S.mistakes.push({{skill:'s9',qid:'q1',lesson:3,n:2}},{{skill:'s8',qid:'q2',lesson:3,n:1}});S.theme='dark';S.kbd='system'""")
         # errors while setting up
@@ -208,7 +208,7 @@ async def main():
         short = ' '.join(w[:4] for w in code.split()).upper()
         await B.fill('#sy-code', short); await B.click('#sy-codego'); await wait(B, SYS + '&&' + SYS + '.joined', timeout=15000)
         sa, sb = await state(A), await state(B)
-        ok('B took ₩, days, skills, Mnemo', sb['w'] == 1000 and sb['days'] == {D1: 12} and sb['sk'] == sa['sk'] and sb['mh'] == {'k1:r': [100, 3, 250, 2, 0]}, sb)
+        ok('B took ₩, days, skills, Mnemo', sb['w'] == 1000 and sb['days'] == {D1: 12} and sb['sk'] == sa['sk'] and sb['mh'] == {'k1:r': ['2026-12-23', 3, 250, 2, 0]}, sb)
         ok('B took the lesson entries and the shift', sb['L'].get('3') == sa['L'].get('3'), (sb['L'], sa['L']))
         ok('B took snacks, repairs, weak spots, theme', sb['coll'] == ['l3.snackA'] and sb['fixed'] == ['sign'] and sb['mis'] == ['q1:2', 'q2:1'] and sb['theme'] == 'dark', sb)
         ok('B keeps its own keyboard', sb['kbd'] == 'screen')
@@ -220,7 +220,7 @@ async def main():
         await mut(A, f"S.won+=50;S.days['{D2}']=(S.days['{D2}']||0)+3;S.skills.s1={{lvl:3,due:'2027-01-01'}}")
         await asyncio.sleep(2.5)   # GitHub's clock (skew) is known to about a second: changes closer than that may go either way
         await mut(B, f"""S.won+=30;S.won-=20;S.days['{D2}']=(S.days['{D2}']||0)+4;const s=MM.LS(3).game.shifts.A;s.runs++;s.best=Math.max(s.best,60);
-          MM.LS(3).game.shifts.B={{done:true,best:55,runs:1}};S.coll.push('l3.snackB');S.skills.s1={{lvl:0,due:'2026-11-18'}};S.mh.c['k2:p']=[5,1,250,1,0]""")
+          MM.LS(3).game.shifts.B={{done:true,best:55,runs:1}};S.coll.push('l3.snackB');S.skills.s1={{lvl:0,due:'2026-11-18'}};S.mh.c['k2:p']=['2026-11-18',1,250,1,0]""")
         for p in (A, B, A): ok(f'{p.name}: sync ok', await sync(p))
         sa, sb = await state(A), await state(B)
         ok('₩ summed (1000+50+30-20 = 1060) on both', sa['w'] == sb['w'] == 1060, (sa['w'], sb['w']))
@@ -230,7 +230,7 @@ async def main():
         ok('shift B from B on A', shA.get('B') == {'done': True, 'best': 55, 'runs': 1}, shA)
         ok('snacks union', sa['coll'] == sb['coll'] == ['l3.snackA', 'l3.snackB'])
         ok('skill changed later on B wins on both', sa['sk']['s1'] == sb['sk']['s1'] == {'lvl': 0, 'due': '2026-11-18'}, sa['sk']['s1'])
-        ok('Mnemo card from B on A', sa['mh'].get('k2:p') == [5, 1, 250, 1, 0])
+        ok('Mnemo card from B on A', sa['mh'].get('k2:p') == ['2026-11-18', 1, 250, 1, 0])
         n = G.uploads()
         for p in (A, B, A, B): await sync(p)
         sa2 = await state(A)
@@ -247,6 +247,14 @@ async def main():
         ok('removed textbook entry gone on B, new lesson 4 entry there', 'e1' not in sb['L']['3']['tb']['ex'] and sb['L']['4']['tb']['g'] == {'g7': 'x'}, sb['L'].get('4'))
         ok('theme: later change wins', sa['theme'] == sb['theme'] == 'light' and await E(A, "document.documentElement.dataset.theme") == 'light')
         ok('keyboards stay apart', sa['kbd'] == 'system' and sb['kbd'] == 'screen')
+        # up to 1.32 cards from other devices were refused although their upload was marked as read: after the update B reads all once more
+        await E(B, f"delete MM.S.mh.c['k1:r'];delete {SYS}.it['m:k1:r'];delete {SYS}.cards;MM.writeLocal();localStorage.setItem('moonlight-mart-sync',JSON.stringify({SYS}));0")
+        await B.reload(); await wait(B, "!!(window.MM&&MM.sync&&MM.sync.SY&&MM.S.mh.c['k1:r'])", 20000)
+        ok('B gets the card refused before the update by itself', (await state(B))['mh'].get('k1:r') == ['2026-12-23', 3, 250, 2, 0])
+        # the same card practised on both: the later one wins, although its due day is earlier
+        await mut(A, "S.mh.c['k1:r']=['2027-01-20',30,250,4,0]"); await asyncio.sleep(2.5); await mut(B, "S.mh.c['k1:r']=['2026-12-24',0,230,0,1]")
+        for p in (A, B, A): await sync(p)
+        ok('card practised later wins on both', (await state(A))['mh']['k1:r'] == (await state(B))['mh']['k1:r'] == ['2026-12-24', 0, 230, 0, 1])
         # working on a lesson (textbook tab) on A while syncs run: no "from your other devices" toast for A's own answers
         # or for a merge that changes nothing (the days come back in another key order); one toast when B really changed something
         await E(A, "MM.S.cur.closed=false;MM.S.cur.lesson=3;MM.app.go('tb');window.__toasts=[];const t=MM.ui.toast;MM.ui.toast=m=>{window.__toasts.push(m);t(m)};0")

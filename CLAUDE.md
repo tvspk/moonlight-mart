@@ -22,6 +22,7 @@ Project state, decisions and next steps: `HANDOFF.md` (read it first).
   - union / max (`sySets`/`syUnion`): `coll`, `fixed`, shift `done` (OR) and `best` (max).
   - last changed wins per item (`syItems`/`syNorm`/`syPut`): `skills`, `mh.c`, `mistakes` (by qid), every entry of
     `L[n].tb|wb|game` except shifts, `theme`. A new field in `MM.S`: decide its rule and add it here, or it stays on the device.
+    Add it to `MM.cleanState` (`src/core.js`) as well, or it is dropped at the next start.
   - only on the device: `kbd`, `cur`, `extrasOpen`, `vq`, old `cards`.
   - Transfer code loaded or progress erased with sync on → sync is turned off on that device only (`MM.sync.reset`).
   - Mailbox format `v:1`; raise it for an incompatible change. Not active in a claude.ai artifact (the account syncs there).

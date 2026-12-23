@@ -70,6 +70,7 @@ function syLoad() {
     if (c && SY_RE_REPO.test(c.repo || '') && SY_RE_BR.test(c.branch || '') && typeof c.token === 'string' && typeof c.code === 'string') {
       for (const k of ['seen', 'dev', 'it']) if (!c[k] || typeof c[k] !== 'object' || Array.isArray(c[k])) c[k] = {};
       if (!(c.tokenAt > 0)) c.tokenAt = SY_TOKEN_SINCE;
+      if (!c.cards) { c.seen = {}; c.cards = 1; }   // up to 1.32 the Mnemo cards of the other devices were refused: read every device once more
       return c;
     }
   } catch (e) { }
@@ -214,7 +215,7 @@ function syNorm(k, v) {
   const p = k.slice(0, 2), id = k.slice(2); if (!id || id.length > 300) return undefined;
   if (v === null) return p === 'o:' && id !== 'theme' ? undefined : null;
   if (p === 'k:') return RE_ID.test(id) && syObj(v) && JSON.stringify(v).length < 600 ? v : undefined;
-  if (p === 'm:') return RE_ID.test(id) && Array.isArray(v) && v.length === 5 && v.every(x => typeof x === 'number' && isFinite(x)) ? v : undefined;
+  if (p === 'm:') return RE_ID.test(id) && Array.isArray(v) && v.length === 5 && (isDay(v[0]) || typeof v[0] === 'number') && v.every((x, i) => (!i && isDay(x)) || (typeof x === 'number' && isFinite(x))) ? v : undefined;   // [due day '2026-12-23', …]
   if (p === 'x:') return RE_ID.test(id) && Array.isArray(v) && v.length === 3 && typeof v[0] === 'string' && v[0].length < 120 && Number.isInteger(v[1]) && Number.isInteger(v[2]) && v[2] >= 0 && v[2] < 1e6 ? v : undefined;
   if (p === 'o:') return id === 'theme' && (v === 'dark' || v === 'light') ? v : undefined;
   if (p === 'L:') {
@@ -507,7 +508,7 @@ async function syJoin() {
 async function syStart(mode) {
   const p = syPend;
   if (MM.savePending && MM.savePending()) MM.saveNow();
-  SY = { repo: p.repo, branch: syNewBranch(), token: p.token, code: p.code, join: mode, joined: false, seen: {}, dev: {}, it: {}, lastSync: 0, lastAttempt: 0, lastError: null, skew: 0, tokenAt: Date.now() };
+  SY = { repo: p.repo, branch: syNewBranch(), token: p.token, code: p.code, join: mode, joined: false, cards: 1, seen: {}, dev: {}, it: {}, lastSync: 0, lastAttempt: 0, lastError: null, skew: 0, tokenAt: Date.now() };
   syKey = p.key; syTouch(true); syFp = syFingerprint(); sySave(); for (const k in syPend) delete syPend[k]; syScreen();
   const ok = await syNow(false); syRefresh(ok ? SYT.first : '');
 }

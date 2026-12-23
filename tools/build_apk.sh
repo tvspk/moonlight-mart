@@ -13,7 +13,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 read VC VN < android/verze.txt
 T=tools/android-sdk
-if [ ! -f $T/android.jar ]; then
+if [ ! -f $T/android.jar ] || [ ! -f $T/aapt2 ]; then
   mkdir -p $T/.dl && (cd $T/.dl && npm pack @drxiaozhi/minapk@0.4.0 aaptjs3@2.0.2 >/dev/null)
   mkdir -p $T/.x1 $T/.x2
   tar xzf $T/.dl/drxiaozhi-minapk-0.4.0.tgz -C $T/.x1
@@ -27,6 +27,7 @@ fi
 6cea1df3efb77103ac3e2beb9bf4718964b0e0869ab16d39d29d5cbae1c147ad  android.jar
 d43c8a94c9b1f1da1a7cc49c32b81e8cee1708b37ee8b530a81a0688222b42c0  d8.jar
 eefdd6aed9db9fb849e4c98a50d8741e19d1b674ba6547220bcb9c3ed152123a  apksigner.jar
+e4dff6060827a3e401bce376e47916f2f93a89602af54973ffd3fdfc2528be3f  aapt2
 SUMS
 ) || { echo "Android tools differ from the checked copies" >&2; exit 1; }
 

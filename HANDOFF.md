@@ -718,3 +718,12 @@ Test: `testy/test_sync.py` (old token → warning, new token → gone).
 
 `allowBackup="false"` in the manifest, decided with the user: the backup carried the sync token and a restored phone became a second
 copy of the same sync device. A new phone gets the progress by sync (or the transfer code).
+
+## Saved data is checked, Mnemo cards sync (2026-12-23, APK 1.33 = versionCode 33)
+
+- Saves and transfer codes go through `MM.cleanState` (`src/core.js`) field by field. A new saved field must be added there
+  too, or it is dropped at the next start. The learner's own sentences (`wb.txt`, `tb.exv`) are kept as typed and escaped when shown.
+- Mnemo cards from other devices were always refused: `syNorm` wanted five numbers, but the due day is a date ('2026-12-23').
+  Fixed; `SY.cards` makes every device read the others once more after the update, so cards uploaded earlier arrive too.
+- `tools/build_apk.sh` now checks the checksum of `aapt2` as well.
+- Tests: `testy/test_sync.py` (real card shape, cards refused before the update, the same card practised on two devices).

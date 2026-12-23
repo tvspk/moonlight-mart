@@ -927,8 +927,47 @@ MM.fixIds = function (S) {
   if (c && typeof c === 'object') for (const k of Object.keys(c)) { const n = MM.oldCardId(k); if (n !== k) { if (!(n in c)) c[n] = c[k]; delete c[k]; } }
   return S;
 };
+/* A saved state or a pasted transfer code is not trusted: numbers must be numbers, lists lists, and ids and other short texts
+   may not carry HTML. What does not fit is left out. The learner's own sentences (wb.txt, tb.exv) are kept as they are and
+   escaped where they are shown. A new field in MM.S, or a new part of L[n]: add it here, or it is dropped at the next start. */
+MM.cleanState = function (d) {
+  const isO = v => !!v && typeof v === 'object' && !Array.isArray(v), isN = v => typeof v === 'number' && isFinite(v);
+  const isT = v => typeof v === 'string' && v.length <= 300 && !/[<>"`]/.test(v);
+  const num = v => isN(v) ? v : undefined, txt = v => isT(v) ? v : undefined, bool = v => typeof v === 'boolean' ? v : undefined;
+  const own = v => typeof v === 'string' ? v : undefined, orNull = f => v => v === null ? null : f(v), of = (...a) => v => a.includes(v) ? v : undefined;
+  const list = f => v => Array.isArray(v) ? v.map(f).filter(x => x !== undefined) : undefined;
+  const map = f => v => { if (!isO(v)) return undefined; const r = {}; for (const k of Object.keys(v)) { if (!isT(k) || k === '__proto__') continue; const x = f(v[k], k); if (x !== undefined) r[k] = x; } return r; };
+  const rec = (T, rest) => map((x, k) => Object.prototype.hasOwnProperty.call(T, k) ? T[k](x) : rest ? rest(x) : undefined);
+  const nums = v => Array.isArray(v) && v.every(isN) ? v : undefined;
+  const any = (v, n = 0) => v === null || typeof v === 'boolean' || isN(v) || isT(v) ? v : n > 5 ? undefined : Array.isArray(v) ? list(x => any(x, n + 1))(v) : map(x => any(x, n + 1))(v);
+  const flag = v => typeof v === 'boolean' || isN(v) ? v : undefined, mark = v => v === null || isT(v) ? v : flag(v);
+  const srs = v => Array.isArray(v) && v.length && (isN(v[0]) || isT(v[0])) && v.slice(1).every(isN) ? v : undefined;   // the due day is a date: '2026-12-23'
+  const lesson = rec({
+    tb: rec({ g: map(mark), ex: map(mark), exv: map(own), open: map(flag), played: flag, pl: num, mode: txt }, x => any(x)),
+    wb: rec({ i: map(mark), txt: map(own), exam: map(rec({ best: num, last: num, runs: num, by: map(nums) })) }, x => any(x)),
+    game: rec({ shifts: map(rec({ done: flag, best: num, runs: num })), reads: map(mark) }, x => any(x)),
+  });
+  const S = rec({
+    v: num, t: num, theme: orNull(of('dark', 'light')), kbd: of('screen', 'system'), won: num, extrasOpen: bool,
+    cur: rec({ lesson: num, tab: of('tb', 'wb', 'game'), closed: bool }),
+    L: map((x, k) => /^\d{1,2}$/.test(k) ? lesson(x) : undefined),
+    skills: map(rec({ lvl: num, due: orNull(txt), c: num, w: num })),
+    mistakes: list(rec({ skill: txt, qid: txt, lesson: num, n: num })),
+    days: map(num), coll: list(txt), fixed: list(txt), cards: map(x => any(x)), mh: rec({ c: map(srs) }), vq: map(list(txt)),
+  })(d) || {};
+  if (S.mh && !S.mh.c) S.mh.c = {};
+  if (S.cur) S.cur = Object.assign(MM.defaultState().cur, S.cur);
+  for (const k of Object.keys(S.skills || {})) S.skills[k] = Object.assign({ lvl: 0, due: null, c: 0, w: 0 }, S.skills[k]);
+  if (S.mistakes) S.mistakes = S.mistakes.filter(m => m.qid !== undefined);
+  for (const l of Object.values(S.L || {})) {   // the parts every screen counts on
+    if (l.tb) { l.tb.g = l.tb.g || {}; l.tb.ex = l.tb.ex || {}; }
+    if (l.wb) l.wb.i = l.wb.i || {};
+    if (l.game) { l.game.shifts = l.game.shifts || {}; l.game.reads = l.game.reads || {}; }
+  }
+  return MM.fixIds(Object.assign(MM.defaultState(), S));
+};
 MM.loadLocal = function () {
-  try { const raw = localStorage.getItem(LS_KEY); if (raw) MM.S = MM.fixIds(Object.assign(MM.defaultState(), JSON.parse(raw))); } catch (e) { }
+  try { const raw = localStorage.getItem(LS_KEY); if (raw) MM.S = MM.cleanState(JSON.parse(raw)); } catch (e) { }
   MM.bootT = MM.S.t || 0;
 };
 /* account vs this browser: the newer LAST CHANGE wins. Compared with the stamp this browser had when the page opened
@@ -945,7 +984,7 @@ MM.connectDb = async function (onRemote) {
     dbDoc = doc;
     if (snap.exists) {
       const remote = snap.data(), rt = remote.t || 0;
-      if (rt > (MM.bootT || 0)) { clearTimeout(saveTimer); saveTimer = null; MM.S = MM.fixIds(Object.assign(MM.defaultState(), JSON.parse(JSON.stringify(remote)))); try { localStorage.setItem(LS_KEY, JSON.stringify(MM.S)); } catch (e) { } onRemote && onRemote(); }
+      if (rt > (MM.bootT || 0)) { clearTimeout(saveTimer); saveTimer = null; MM.S = MM.cleanState(JSON.parse(JSON.stringify(remote))); try { localStorage.setItem(LS_KEY, JSON.stringify(MM.S)); } catch (e) { } onRemote && onRemote(); }
       else if (rt < (MM.S.t || 0)) MM.saveNow();
     } else if (MM.S.t) MM.saveNow();
     MM.dbOk = true;
@@ -974,7 +1013,7 @@ MM.importCode = async function (code) {
     obj = JSON.parse(await new Response(ds).text());
   } catch (e) { throw new Error('The code is incomplete or damaged. Copy the whole code again (it is long).'); }
   if (!obj || obj.v !== 1) throw new Error('This code is from a different app version.');
-  return MM.fixIds(Object.assign(MM.defaultState(), obj));
+  return MM.cleanState(obj);
 };
 
 /* ---------- Korean date (header) ---------- */
@@ -1344,7 +1383,7 @@ MM.quips = {
   ],
 };
 </script>
-<script>MM.VERSION='1.32';</script>
+<script>MM.VERSION='1.33';</script>
 <script src="lessons/l1.js?v=a270d7db63"></script>
 <script src="lessons/l2.js?v=a270d7db63"></script>
 <script src="lessons/l3.js?v=a270d7db63"></script>
@@ -4062,6 +4101,7 @@ function syLoad() {
     if (c && SY_RE_REPO.test(c.repo || '') && SY_RE_BR.test(c.branch || '') && typeof c.token === 'string' && typeof c.code === 'string') {
       for (const k of ['seen', 'dev', 'it']) if (!c[k] || typeof c[k] !== 'object' || Array.isArray(c[k])) c[k] = {};
       if (!(c.tokenAt > 0)) c.tokenAt = SY_TOKEN_SINCE;
+      if (!c.cards) { c.seen = {}; c.cards = 1; }   // up to 1.32 the Mnemo cards of the other devices were refused: read every device once more
       return c;
     }
   } catch (e) { }
@@ -4206,7 +4246,7 @@ function syNorm(k, v) {
   const p = k.slice(0, 2), id = k.slice(2); if (!id || id.length > 300) return undefined;
   if (v === null) return p === 'o:' && id !== 'theme' ? undefined : null;
   if (p === 'k:') return RE_ID.test(id) && syObj(v) && JSON.stringify(v).length < 600 ? v : undefined;
-  if (p === 'm:') return RE_ID.test(id) && Array.isArray(v) && v.length === 5 && v.every(x => typeof x === 'number' && isFinite(x)) ? v : undefined;
+  if (p === 'm:') return RE_ID.test(id) && Array.isArray(v) && v.length === 5 && (isDay(v[0]) || typeof v[0] === 'number') && v.every((x, i) => (!i && isDay(x)) || (typeof x === 'number' && isFinite(x))) ? v : undefined;   // [due day '2026-12-23', …]
   if (p === 'x:') return RE_ID.test(id) && Array.isArray(v) && v.length === 3 && typeof v[0] === 'string' && v[0].length < 120 && Number.isInteger(v[1]) && Number.isInteger(v[2]) && v[2] >= 0 && v[2] < 1e6 ? v : undefined;
   if (p === 'o:') return id === 'theme' && (v === 'dark' || v === 'light') ? v : undefined;
   if (p === 'L:') {
@@ -4499,7 +4539,7 @@ async function syJoin() {
 async function syStart(mode) {
   const p = syPend;
   if (MM.savePending && MM.savePending()) MM.saveNow();
-  SY = { repo: p.repo, branch: syNewBranch(), token: p.token, code: p.code, join: mode, joined: false, seen: {}, dev: {}, it: {}, lastSync: 0, lastAttempt: 0, lastError: null, skew: 0, tokenAt: Date.now() };
+  SY = { repo: p.repo, branch: syNewBranch(), token: p.token, code: p.code, join: mode, joined: false, cards: 1, seen: {}, dev: {}, it: {}, lastSync: 0, lastAttempt: 0, lastError: null, skew: 0, tokenAt: Date.now() };
   syKey = p.key; syTouch(true); syFp = syFingerprint(); sySave(); for (const k in syPend) delete syPend[k]; syScreen();
   const ok = await syNow(false); syRefresh(ok ? SYT.first : '');
 }
